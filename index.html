@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WarungKu — Inventory &amp; Cashier for Small Indonesian Shops</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8F%AA%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-logo" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 48 48" fill="none"><path d="M6 20h36v22a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V20Z" fill="#ffffff" opacity=".92"/><path d="M4 10h40l-4 10a5 5 0 0 1-8 0 5 5 0 0 1-8 0 5 5 0 0 1-8 0 5 5 0 0 1-8 0L4 10Z" fill="#ffffff"/><rect x="20" y="28" width="8" height="16" fill="#1e7d46"/><rect x="10" y="26" width="6" height="6" fill="#1e7d46"/><rect x="32" y="26" width="6" height="6" fill="#1e7d46"/></svg></span>
+    <div>
+      <h1>WarungKu</h1>
+      <p class="tagline">Inventory &amp; Cashier — Offline-first for small warung</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="todayLabel" class="today-label"></span>
+    <button id="btnAlertsTop" class="btn btn-alert" type="button">🔔 Alerts <span id="alertCountTop" class="badge">0</span></button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Main sections">
+  <button class="tab active" data-view="dashboard" type="button">📊 Dashboard</button>
+  <button class="tab" data-view="inventory" type="button">📦 Inventory</button>
+  <button class="tab" data-view="pos" type="button">🧾 Cashier (POS)</button>
+  <button class="tab" data-view="sales" type="button">🧾 Sales History</button>
+  <button class="tab" data-view="reports" type="button">📈 Reports</button>
+  <button class="tab" data-view="alerts" type="button">🔔 Alerts <span id="alertCountTab" class="badge">0</span></button>
+  <button class="tab" data-view="settings" type="button">⚙️ Data &amp; Backup</button>
+</nav>
+
+<main>
+  <!-- ============ DASHBOARD ============ -->
+  <section id="view-dashboard" class="view active">
+    <div class="stat-grid">
+      <div class="stat-card stat-green">
+        <span class="stat-label">Today's Revenue</span>
+        <span class="stat-value" id="statRevenue">Rp 0</span>
+        <span class="stat-sub" id="statRevenueSub">0 transactions</span>
+      </div>
+      <div class="stat-card stat-blue">
+        <span class="stat-label">Today's Profit</span>
+        <span class="stat-value" id="statProfit">Rp 0</span>
+        <span class="stat-sub" id="statProfitSub">margin —</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Items Sold Today</span>
+        <span class="stat-value" id="statItems">0</span>
+        <span class="stat-sub">units</span>
+      </div>
+      <div class="stat-card stat-amber">
+        <span class="stat-label">Low Stock Products</span>
+        <span class="stat-value" id="statLowStock">0</span>
+        <span class="stat-sub" id="statLowStockSub">—</span>
+      </div>
+      <div class="stat-card stat-red">
+        <span class="stat-label">Expiring Soon (≤ 7 days)</span>
+        <span class="stat-value" id="statExpiring">0</span>
+        <span class="stat-sub" id="statExpiringSub">—</span>
+      </div>
+    </div>
+
+    <div class="panel-grid">
+      <div class="panel">
+        <h2>Sales — Last 7 Days</h2>
+        <canvas id="salesChart" width="640" height="260" aria-label="Bar chart of sales for the last 7 days"></canvas>
+        <div id="chartLegend" class="chart-legend"></div>
+      </div>
+      <div class="panel">
+        <h2>Top Sellers</h2>
+        <ol id="topSellers" class="top-sellers"></ol>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Recent Sales</h2>
+      <div id="recentSales" class="recent-sales"></div>
+    </div>
+  </section>
+
+  <!-- ============ INVENTORY ============ -->
+  <section id="view-inventory" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Inventory</h2>
+        <button id="btnAddProduct" class="btn btn-primary" type="button">+ Add Product</button>
+      </div>
+      <div class="toolbar">
+        <input id="invSearch" type="search" placeholder="Search products…" aria-label="Search products">
+        <select id="invCategory" aria-label="Filter by category">
+          <option value="">All categories</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Product</th><th>Category</th><th>Buy</th><th>Sell</th>
+              <th>Margin</th><th>Stock</th><th>Unit</th><th>Expiry</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+      <p id="invEmpty" class="empty-note hidden">No products match. Try a different search or category.</p>
+    </div>
+
+    <div id="productFormPanel" class="panel hidden">
+      <h2 id="productFormTitle">Add Product</h2>
+      <form id="productForm" class="form-grid">
+        <input type="hidden" id="pfId">
+        <label>Product name *
+          <input id="pfName" type="text" required maxlength="80" placeholder="e.g. Kopi Kapal Api Sachet">
+        </label>
+        <label>Category *
+          <select id="pfCategory" required>
+            <option value="Minuman">Minuman (Drinks)</option>
+            <option value="Makanan">Makanan (Food)</option>
+            <option value="Sembako">Sembako (Staples)</option>
+            <option value="Rokok & Lainnya">Rokok &amp; Lainnya (Cigarettes &amp; Others)</option>
+          </select>
+        </label>
+        <label>Buy price (Rp) *
+          <input id="pfBuy" type="number" min="0" step="1" required placeholder="1000">
+        </label>
+        <label>Sell price (Rp) *
+          <input id="pfSell" type="number" min="0" step="1" required placeholder="1500">
+        </label>
+        <label>Stock *
+          <input id="pfStock" type="number" min="0" step="1" required placeholder="24">
+        </label>
+        <label>Unit *
+          <input id="pfUnit" type="text" required maxlength="20" placeholder="pcs, sachet, pack…">
+        </label>
+        <label>Expiry date (optional)
+          <input id="pfExpiry" type="date">
+        </label>
+        <label>Minimum stock (low-stock alert at/below this)
+          <input id="pfMinStock" type="number" min="0" step="1" value="5">
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Product</button>
+          <button type="button" id="pfCancel" class="btn">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ POS ============ -->
+  <section id="view-pos" class="view">
+    <div class="pos-layout">
+      <div class="panel pos-products">
+        <h2>Products</h2>
+        <div class="toolbar">
+          <input id="posSearch" type="search" placeholder="Search products…" aria-label="Search products for sale">
+          <select id="posCategory" aria-label="Filter by category">
+            <option value="">All categories</option>
+          </select>
+        </div>
+        <div id="posGrid" class="pos-grid"></div>
+      </div>
+      <div class="panel pos-cart">
+        <h2>Cart</h2>
+        <div id="cartItems" class="cart-items"></div>
+        <div class="cart-summary">
+          <div class="cart-row"><span>Items</span><strong id="cartCount">0</strong></div>
+          <div class="cart-row total"><span>Total</span><strong id="cartTotal">Rp 0</strong></div>
+          <div class="cart-row"><span>Estimated profit</span><strong id="cartProfit">Rp 0</strong></div>
+        </div>
+        <p id="posMessage" class="pos-message" role="alert"></p>
+        <div class="cart-actions">
+          <button id="btnRecordSale" class="btn btn-primary btn-block" type="button">✅ Record Sale</button>
+          <button id="btnClearCart" class="btn btn-block" type="button">🗑 Clear Cart</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SALES HISTORY ============ -->
+  <section id="view-sales" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Sales History</h2>
+        <div class="toolbar toolbar-inline">
+          <label>Show:
+            <select id="salesDateFilter" aria-label="Filter sales by date">
+              <option value="all">All dates</option>
+              <option value="today" selected>Today</option>
+              <option value="7days">Last 7 days</option>
+              <option value="30days">Last 30 days</option>
+            </select>
+          </label>
+          <button id="btnExportSalesCsv" class="btn" type="button">⬇ Export CSV</button>
+        </div>
+      </div>
+      <p class="hint">Deleting a sale restores the sold items back to stock (see README).</p>
+      <div id="salesList" class="sales-list"></div>
+      <p id="salesEmpty" class="empty-note hidden">No sales in this period yet.</p>
+    </div>
+  </section>
+
+  <!-- ============ REPORTS ============ -->
+  <section id="view-reports" class="view">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Reports</h2>
+        <button id="btnExportInvCsv" class="btn" type="button">⬇ Export Inventory CSV</button>
+      </div>
+      <h3>Per Product</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Product</th><th>Sold</th><th>Revenue</th><th>Profit</th><th>Current Stock</th></tr>
+          </thead>
+          <tbody id="reportProductBody"></tbody>
+        </table>
+      </div>
+      <h3>Per Day (last 14 days)</h3>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Date</th><th>Transactions</th><th>Items Sold</th><th>Revenue</th><th>Profit</th></tr>
+          </thead>
+          <tbody id="reportDayBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ALERTS ============ -->
+  <section id="view-alerts" class="view">
+    <div class="panel">
+      <h2>Alerts</h2>
+      <p class="hint">Low stock = stock at or below the product's minimum stock level. Expiring soon = expiry within 7 days (or already expired).</p>
+      <h3>⚠ Low Stock</h3>
+      <div id="alertsLow" class="alert-list"></div>
+      <h3>⏰ Expiring Soon</h3>
+      <div id="alertsExp" class="alert-list"></div>
+      <p id="alertsEmpty" class="empty-note hidden">All clear — no low-stock or expiring products. 🎉</p>
+    </div>
+  </section>
+
+  <!-- ============ SETTINGS / DATA ============ -->
+  <section id="view-settings" class="view">
+    <div class="panel">
+      <h2>Data &amp; Backup</h2>
+      <p>All data is stored locally in your browser (localStorage). No account, no server, no internet needed.</p>
+      <div class="settings-grid">
+        <div class="setting-card">
+          <h3>Demo Data</h3>
+          <p>Load the sample warung catalog and one week of sample sales, or reset everything back to the original demo data.</p>
+          <button id="btnLoadDemo" class="btn btn-primary" type="button">Load Demo Data</button>
+          <button id="btnResetDemo" class="btn btn-danger" type="button">Reset Demo Data</button>
+          <button id="btnClearAll" class="btn" type="button">Clear All Data</button>
+        </div>
+        <div class="setting-card">
+          <h3>Backup (JSON)</h3>
+          <p>Download all products and sales as one JSON file, or restore from a backup file.</p>
+          <button id="btnExportJson" class="btn btn-primary" type="button">⬇ Export Backup (JSON)</button>
+          <label class="btn file-btn">⬆ Import Backup (JSON)
+            <input id="importJson" type="file" accept=".json,application/json" hidden>
+          </label>
+        </div>
+        <div class="setting-card">
+          <h3>About</h3>
+          <p><strong>WarungKu</strong> — offline-first inventory &amp; cashier for small Indonesian shops (warung). Built with plain HTML, CSS and JavaScript. No frameworks, no external dependencies, no tracking.</p>
+          <p id="dataStats" class="muted"></p>
+        </div>
+      </div>
+      <p id="settingsMessage" class="pos-message" role="status"></p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <p>WarungKu — offline-first inventory &amp; cashier for small warung. Data stays in your browser.</p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
